@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBuy AI — India-First AI Buying & Selling Intelligence Platform</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js for Price History & Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ========================================================================= -->
+  <!-- 1. TOP GLOBAL APP HEADER & NAVIGATION                                     -->
+  <!-- ========================================================================= -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Logo & Branding -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="app.switchView('buyer')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-violet-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-indigo-200">
+          ⚡
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-slate-900 text-lg tracking-tight">SmartBuy<span class="text-indigo-600">AI</span></span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 uppercase">India-First</span>
+          </div>
+          <span class="text-[11px] text-slate-400 font-medium block leading-none">E-Commerce Pricing & Selling Intelligence</span>
+        </div>
+      </div>
+
+      <!-- Center: Suite Switcher Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200">
+        <button 
+          id="tab-btn-buyer" 
+          onclick="app.switchView('buyer')"
+          class="px-4 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all"
+        >
+          🛍️ Buyer Suite
+        </button>
+        <button 
+          id="tab-btn-seller" 
+          onclick="app.switchView('seller')"
+          class="px-4 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 transition-all"
+        >
+          🏪 Seller Suite
+        </button>
+      </nav>
+
+      <!-- Right Action Items -->
+      <div class="flex items-center gap-3">
+        <!-- Live Backend Status Pill -->
+        <div 
+          id="backend-status-pill" 
+          onclick="app.openSettingsModal()" 
+          title="Click to configure backend connection"
+          class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer hover:bg-emerald-100 transition-colors"
+        >
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="backend-status-text">FastAPI 8000: Online</span>
+        </div>
+
+        <!-- Cart Quick Button -->
+        <button 
+          onclick="smartbuyBuyer.openCartModal()" 
+          class="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          title="Open Cart & Multi-Store Optimizer"
+        >
+          <span class="text-xl">🛒</span>
+          <span id="cart-count-badge" class="absolute -top-1 -right-1 bg-indigo-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">2</span>
+        </button>
+
+        <!-- User Profile / Auth State Pill -->
+        <div class="relative group">
+          <div 
+            onclick="app.switchView('signin')"
+            class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200/80 cursor-pointer transition-colors border border-slate-200/60"
+          >
+            <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold" id="nav-user-avatar">
+              👤
+            </div>
+            <div class="text-left hidden sm:block">
+              <div class="text-xs font-bold text-slate-800 leading-tight" id="nav-user-name">Ayush</div>
+              <div class="text-[10px] font-semibold text-slate-500 leading-tight" id="nav-user-role">BUYER</div>
+            </div>
+            <span id="role-pill-indicator" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold border border-emerald-200">
+              BUYER
+            </span>
+          </div>
+
+          <!-- Dropdown Menu on hover/click -->
+          <div class="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 hidden group-hover:block z-50 animate-fade-in">
+            <div class="px-4 py-2 border-b border-slate-100">
+              <span class="text-[10px] uppercase font-bold text-slate-400 block">Switch Active Role</span>
+            </div>
+            <button onclick="smartbuyAuth.switchRole('BUYER')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 text-slate-700 flex items-center justify-between">
+              <span>🛍️ Buyer Mode</span>
+            </button>
+            <button onclick="smartbuyAuth.switchRole('SELLER')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 text-slate-700 flex items-center justify-between">
+              <span>🏪 Seller Suite</span>
+            </button>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button onclick="app.switchView('signin')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 text-indigo-600">
+              🔐 Sign In / Switch Account
+            </button>
+            <button onclick="smartbuyAuth.logout()" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 text-rose-600">
+              🚪 Sign Out
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- 2. VIEW: BUYER SUITE                                                      -->
+  <!-- ========================================================================= -->
+  <main id="view-buyer-suite" class="flex-1 pb-16">
+    
+    <!-- Hero Intelligence Banner -->
+    <section class="bg-gradient-to-b from-indigo-900 via-indigo-950 to-slate-950 text-white pt-10 pb-14 px-4 sm:px-6 lg:px-8 border-b border-indigo-900/50 relative overflow-hidden">
+      <!-- Glow background ornaments -->
+      <div class="absolute top-0 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute bottom-0 left-1/3 w-80 h-80 bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="max-w-7xl mx-auto relative z-10">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs text-indigo-200 font-semibold mb-4">
+              <span>🇮🇳</span> Built for Amazon India, Flipkart & Meesho Price Fragmentation
+            </div>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+              Never Overpay in India. <br/>
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-emerald-300">
+                AI True Cost & Buy-Now Guidance
+              </span>
+            </h1>
+            <p class="mt-3 text-slate-300 text-sm sm:text-base leading-relaxed">
+              We compute true checkout costs <code class="text-indigo-300 bg-white/10 px-1.5 py-0.5 rounded text-xs font-mono">(Price - Discount + Delivery)</code>, forecast 55-week price trajectories, and optimize multi-store carts to eliminate delivery fees.
+            </p>
+
+            <!-- Search input bar -->
+            <div class="mt-6 flex items-center bg-white rounded-2xl p-1.5 shadow-2xl border border-white/20 max-w-xl">
+              <span class="text-slate-400 pl-3 pr-2 text-lg">🔍</span>
+              <input 
+                id="search-input" 
+                type="text" 
+                placeholder="Search Sony headphones, iPhone 15, boAt earbuds..." 
+                oninput="smartbuyBuyer.handleSearch(this.value)"
+                class="w-full bg-transparent text-slate-900 text-sm focus:outline-none placeholder:text-slate-400"
+              />
+              <button 
+                onclick="smartbuyBuyer.handleSearch(document.getElementById('search-input').value)"
+                class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
+              >
+                Search
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Stats / Intelligence Snapshot -->
+          <div class="w-full lg:w-80 bg-white/10 backdrop-blur-md p-5 rounded-3xl border border-white/15 shadow-xl">
+            <span class="text-[10px] uppercase font-bold text-indigo-300 tracking-wider block mb-3">Buyer Intelligence Live</span>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between pb-2.5 border-b border-white/10 text-xs">
+                <span class="text-slate-300">Monitored Marketplaces</span>
+                <span class="font-bold text-white">Amazon, Flipkart, Meesho</span>
+              </div>
+              <div class="flex items-center justify-between pb-2.5 border-b border-white/10 text-xs">
+                <span class="text-slate-300">Price Forecaster Model</span>
+                <span class="font-bold text-emerald-400">Persistence Lag-1 (88% Err Drop)</span>
+              </div>
+              <div class="flex items-center justify-between pb-2.5 border-b border-white/10 text-xs">
+                <span class="text-slate-300">Trend Engine Rule</span>
+                <span class="font-bold text-white">Deterministic ±2.0%</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">Avg Buyer Cart Savings</span>
+                <span class="font-black text-emerald-400 text-sm">₹1,750 per order</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Selector Strip -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20">
+      <div id="buyer-category-pills" class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        <!-- Rendered by buyer.js -->
+      </div>
+    </section>
+
+    <!-- Product Catalog Grid -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Verified Indian Catalog Deals</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Real-time True Cost cross-checked across top Indian e-commerce platforms</p>
+        </div>
+        <div class="text-xs font-semibold text-slate-500">
+          Showing <span class="text-indigo-600 font-bold" id="product-count-label">8 items</span> with AI Buy-Advice
+        </div>
+      </div>
+
+      <div id="buyer-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Rendered by buyer.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 3. VIEW: SELLER SUITE                                                     -->
+  <!-- ========================================================================= -->
+  <main id="view-seller-suite" class="hidden flex-1 pb-16">
+    
+    <!-- Seller Header Banner -->
+    <section class="bg-gradient-to-r from-slate-900 via-purple-950 to-indigo-950 text-white py-8 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-xs text-purple-200 font-semibold mb-2">
+            <span>🛡️</span> MSME Margin Protection & Buy-Box Pricing Engine
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Seller Profitability & Inventory Command
+          </h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl">
+            Audit your true 8-factor net profits, avoid hidden platform commissions & logistics fees, benchmark competitors, and forecast 30-day restock velocity.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button 
+            onclick="smartbuySeller.openAddSkuModal()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-colors flex items-center gap-2"
+          >
+            <span>+</span> Add New SKU
+          </button>
+          <button 
+            onclick="smartbuyAuth.switchRole('BUYER')"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+          >
+            Switch to Buyer View
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics Cards Strip -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 font-semibold block">Total Revenue (30D)</span>
+          <div class="text-2xl font-black text-slate-900 mt-1" id="seller-total-revenue">₹4,86,250</div>
+          <span class="text-[10px] text-emerald-600 font-bold mt-1 inline-block">↑ 14.8% vs last month</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 font-semibold block">Net Profit Realized</span>
+          <div class="text-2xl font-black text-indigo-700 mt-1" id="seller-net-profit">₹1,12,070</div>
+          <span class="text-[10px] text-slate-500 font-medium mt-1 inline-block">After all 8 cost factors</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 font-semibold block">Average Net Margin</span>
+          <div class="text-2xl font-black text-emerald-600 mt-1" id="seller-net-margin">23.05%</div>
+          <span class="text-[10px] text-emerald-600 font-bold mt-1 inline-block">Safe margin buffer</span>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <span class="text-xs text-slate-500 font-semibold block">Average Order Value</span>
+          <div class="text-2xl font-black text-slate-900 mt-1" id="seller-aov">₹1,180</div>
+          <span class="text-[10px] text-slate-400 font-medium mt-1 inline-block">Across 412 completed orders</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Seller Workspace: Inventory Table + 8-Factor Profit Calculator -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Left 2 Cols: Inventory & Competitor Table -->
+      <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Inventory Table Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900">Your Active SKUs & Inventory</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Tenant-isolated inventory with competitor tracking</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              3 Monitored Products
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">Product & SKU</th>
+                  <th class="py-3 px-4">My Price</th>
+                  <th class="py-3 px-4">Stock</th>
+                  <th class="py-3 px-4">Competitor Buy-Box</th>
+                  <th class="py-3 px-4">Run-Rate</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="seller-inventory-table-body">
+                <!-- Rendered by seller.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Weekly Performance Chart -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="font-bold text-sm text-slate-900">Weekly Revenue vs Net Profit</h4>
+              <p class="text-xs text-slate-500">Demonstrating true margin retention</p>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">Past 4 Weeks</span>
+          </div>
+          <div class="h-64">
+            <canvas id="seller-revenue-chart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right 1 Col: 8-Factor Real-time Net Profit Calculator -->
+      <div class="space-y-6" id="profit-calculator-card">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-base">
+              🧮
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">8-Factor Net Profit Engine</h3>
+              <p class="text-[11px] text-slate-500">Live calculate unit margins & break-even</p>
+            </div>
+          </div>
+
+          <!-- Profit Calculator Form -->
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Selling Price (₹)</label>
+                <input 
+                  type="number" 
+                  id="calc-selling-price" 
+                  value="17299" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" 
+                />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Acquisition COGS (₹)</label>
+                <input 
+                  type="number" 
+                  id="calc-acquisition-cost" 
+                  value="13500" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" 
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Shipping Fee (₹)</label>
+                <input 
+                  type="number" 
+                  id="calc-shipping-cost" 
+                  value="180" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Packaging Cost (₹)</label>
+                <input 
+                  type="number" 
+                  id="calc-packaging-cost" 
+                  value="75" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Commission (%)</label>
+                <input 
+                  type="number" 
+                  step="0.5"
+                  id="calc-commission-pct" 
+                  value="7.5" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Returns Overhead (%)</label>
+                <input 
+                  type="number" 
+                  step="0.5"
+                  id="calc-return-pct" 
+                  value="2.0" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Marketing / Ads (₹)</label>
+                <input 
+                  type="number" 
+                  id="calc-marketing-cost" 
+                  value="250" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">GST Tax Rate (%)</label>
+                <input 
+                  type="number" 
+                  id="calc-gst-pct" 
+                  value="18.0" 
+                  oninput="smartbuySeller.calculateProfit()"
+                  class="w-full p-2 border border-slate-200 rounded-lg text-slate-800" 
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Calculation Result Summary -->
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <div id="calc-res-verdict-banner" class="mb-3"></div>
+
+            <div class="grid grid-cols-2 gap-2 text-center mb-4">
+              <div class="bg-indigo-50/80 p-3 rounded-xl border border-indigo-100">
+                <span class="text-[10px] uppercase font-bold text-indigo-500 block">Unit Net Profit</span>
+                <div class="text-xl font-black text-indigo-700" id="calc-res-net-profit">₹1,842</div>
+              </div>
+              <div class="bg-emerald-50/80 p-3 rounded-xl border border-emerald-100">
+                <span class="text-[10px] uppercase font-bold text-emerald-600 block">Net Margin</span>
+                <div class="text-xl font-black text-emerald-700" id="calc-res-margin">10.65%</div>
+              </div>
+            </div>
+
+            <div class="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center mb-3">
+              <span class="text-slate-500 font-medium">Break-Even Minimum Price:</span>
+              <span class="font-black text-slate-900" id="calc-res-breakeven">₹15,457</span>
+            </div>
+
+            <!-- Expandable cost breakdown list -->
+            <div id="calc-cost-breakdown-list" class="space-y-1 text-[11px]">
+              <!-- Filled dynamically by seller.js -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 4. VIEW: SIGN IN & REGISTRATION PAGE                                      -->
+  <!-- ========================================================================= -->
+  <main id="view-signin-page" class="hidden flex-1 py-12 px-4 sm:px-6 lg:px-8 bg-slate-100/60 flex items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden p-6 sm:p-8">
+      
+      <!-- Brand & Title -->
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center font-black text-2xl mx-auto shadow-md shadow-indigo-200 mb-3">
+          ⚡
+        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight" id="auth-title">Welcome to SmartBuy AI</h2>
+        <p class="text-xs text-slate-500 mt-1" id="auth-subtitle">Sign in to access your intelligence dashboard</p>
+      </div>
+
+      <!-- Sign In / Sign Up Mode Switcher Tabs -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl mb-6">
+        <button 
+          id="auth-tab-login"
+          onclick="toggleAuthMode('login')"
+          class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all"
+        >
+          Sign In
+        </button>
+        <button 
+          id="auth-tab-register"
+          onclick="toggleAuthMode('register')"
+          class="flex-1 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all"
+        >
+          Create Account
+        </button>
+      </div>
+
+      <!-- Quick Demo Account Presets -->
+      <div class="mb-5 p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-2xl">
+        <span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block mb-2">⚡ Instant One-Click Demo Access</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button 
+            type="button"
+            onclick="quickLoginPreset('buyer@smartbuy.ai', 'buyer123', 'BUYER')"
+            class="py-1.5 px-2 bg-white rounded-lg border border-indigo-200 text-[11px] font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors shadow-2xs"
+          >
+            🛍️ Demo Buyer
+          </button>
+          <button 
+            type="button"
+            onclick="quickLoginPreset('seller@smartbuy.ai', 'seller123', 'SELLER')"
+            class="py-1.5 px-2 bg-white rounded-lg border border-purple-200 text-[11px] font-bold text-slate-700 hover:bg-purple-50 hover:text-purple-600 transition-colors shadow-2xs"
+          >
+            🏪 MSME Seller
+          </button>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        
+        <!-- Registration-only fields -->
+        <div id="auth-register-fields" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+            <input 
+              type="text" 
+              id="auth-fullname" 
+              placeholder="e.g. Ayush Sharma"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Account Role</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-indigo-500 text-xs font-semibold text-slate-700">
+                <input type="radio" name="auth-role" value="BUYER" checked onchange="toggleSellerField(false)" />
+                <span>Buyer Account</span>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-purple-500 text-xs font-semibold text-slate-700">
+                <input type="radio" name="auth-role" value="SELLER" onchange="toggleSellerField(true)" />
+                <span>MSME Seller</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="auth-seller-extra" class="hidden">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Business Store Name</label>
+            <input 
+              type="text" 
+              id="auth-business-name" 
+              placeholder="e.g. Namdeo Retail Pvt Ltd"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+          <input 
+            type="email" 
+            id="auth-email" 
+            required
+            value="buyer@smartbuy.ai"
+            placeholder="you@domain.com"
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <!-- Password -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">Password</label>
+            <span class="text-[11px] text-indigo-600 hover:underline cursor-pointer" onclick="app.showToast('Password reset link sent to registered email', 'info')">Forgot?</span>
+          </div>
+          <div class="relative">
+            <input 
+              type="password" 
+              id="auth-password" 
+              required
+              value="secret123"
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            />
+            <button 
+              type="button" 
+              onclick="togglePasswordVisibility()"
+              class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
+            >
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <!-- Remember me -->
+        <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked class="rounded text-indigo-600" />
+            <span>Remember session</span>
+          </label>
+          <span class="text-[11px] text-slate-400 font-mono">HS256 JWT Rotation</span>
+        </div>
+
+        <!-- Submit Button -->
+        <button 
+          type="submit" 
+          id="auth-submit-btn"
+          class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition-all shadow-md shadow-indigo-200 mt-2"
+        >
+          Sign In to SmartBuy AI
+        </button>
+      </form>
+
+      <!-- Security Safeguards Note -->
+      <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+        <p class="text-[10px] text-slate-400 leading-relaxed">
+          🔒 Protected by Argon2id password hashing, single-use JWT access tokens (15m expiry), and rotating refresh tokens with anti-replay JTI.
+        </p>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- 5. MODALS & DRAWERS                                                       -->
+  <!-- ========================================================================= -->
+
+  <!-- A. PRODUCT DETAIL & AI INTELLIGENCE MODAL -->
+  <div id="buyer-product-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 shadow-2xl p-6 sm:p-8 relative">
+      
+      <!-- Close button -->
+      <button 
+        onclick="smartbuyBuyer.closeProductModal()"
+        class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm transition-colors"
+      >
+        ✕
+      </button>
+
+      <!-- Product Header -->
+      <div class="flex flex-col sm:flex-row gap-6 mb-6">
+        <div class="w-full sm:w-48 h-48 bg-slate-50 rounded-2xl p-4 flex items-center justify-center border border-slate-200 shrink-0">
+          <img id="modal-prod-image" src="" class="max-h-40 object-contain" />
+        </div>
+        <div class="flex-1">
+          <span id="modal-prod-brand" class="text-xs font-bold text-indigo-600 uppercase tracking-wider block"></span>
+          <h2 id="modal-prod-title" class="text-xl font-extrabold text-slate-900 leading-snug mt-1"></h2>
+          <p id="modal-prod-desc" class="text-xs text-slate-600 mt-2 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- AI Buy-Advice Banner -->
+      <div id="modal-ai-advice-banner">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Multi-Platform True Cost Comparison -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-bold text-sm text-slate-900">Multi-Marketplace True Cost Evaluation</h4>
+          <span class="text-[11px] text-slate-400">Formula: Listed Price - Discount + Shipping</span>
+        </div>
+        <div id="modal-offers-container" class="space-y-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Price History Chart -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-bold text-sm text-slate-900">55-Week Chronological Price Trajectory</h4>
+          <span class="text-[11px] font-semibold text-emerald-600">Lag-1 Persistence Model</span>
+        </div>
+        <div class="h-56 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <canvas id="price-history-chart"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- B. SHOPPING CART & MULTI-STORE OPTIMIZER DRAWER -->
+  <div id="cart-drawer-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex justify-end hidden animate-fade-in">
+    <div class="bg-white w-full max-w-md h-full overflow-y-auto p-6 flex flex-col justify-between shadow-2xl">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🛒</span>
+            <h3 class="font-extrabold text-lg text-slate-900">SmartBuy Cart</h3>
+          </div>
+          <button onclick="smartbuyBuyer.closeCartModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm">
+            ✕
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-500 mb-3">
+          Items currently queued for cross-marketplace purchasing:
+        </div>
+
+        <div id="cart-items-list" class="space-y-2.5">
+          <!-- Rendered by buyer.js -->
+        </div>
+
+        <!-- AI Cart Optimization Result Container -->
+        <div id="cart-optimization-result" class="hidden">
+          <!-- Rendered by buyer.js -->
+        </div>
+      </div>
+
+      <!-- Footer & Action -->
+      <div class="pt-4 border-t border-slate-100 mt-6">
+        <div class="flex items-baseline justify-between mb-4">
+          <span class="text-xs font-semibold text-slate-500">Cart Baseline Subtotal</span>
+          <span class="text-xl font-black text-slate-900" id="cart-subtotal-amount">₹0.00</span>
+        </div>
+
+        <button 
+          id="btn-run-cart-optimize"
+          onclick="smartbuyBuyer.runCartOptimization()"
+          class="w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2"
+        >
+          <span>✨</span> Run AI Multi-Store Optimizer
+        </button>
+        <p class="text-[10px] text-center text-slate-400 mt-2">
+          Solves Strategy A (Greedy) vs Strategy B (Platform-Aware threshold consolidation)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- C. SELLER SKU FORECAST & BUY-BOX MODAL -->
+  <div id="seller-sku-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl p-6 sm:p-8 relative">
+      <button onclick="smartbuySeller.closeSkuDetailModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-sm">
+        ✕
+      </button>
+
+      <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 block">Seller SKU Intelligence</span>
+      <h3 id="modal-sku-title" class="text-lg font-black text-slate-900 mt-0.5"></h3>
+      <p id="modal-sku-code" class="text-xs text-slate-500 mt-0.5"></p>
+
+      <!-- Competitor Benchmarking -->
+      <div class="mt-4 pt-3 border-t border-slate-100">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400 mb-2">Marketplace Competitor Pricing</h4>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">Lowest Listing</span>
+            <span class="font-bold text-slate-800" id="modal-sku-comp-min">₹0</span>
+          </div>
+          <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="text-[10px] text-slate-400 block">Market Average</span>
+            <span class="font-bold text-slate-800" id="modal-sku-comp-max">₹0</span>
+          </div>
+          <div class="bg-indigo-50 p-2 rounded-lg border border-indigo-200">
+            <span class="text-[10px] text-indigo-500 font-bold block">Current Buy-Box</span>
+            <span class="font-extrabold text-indigo-700" id="modal-sku-comp-buybox">₹0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buy-Box Recommender Box -->
+      <div id="modal-sku-buybox-rec" class="mt-4">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Demand Forecasting -->
+      <div class="mt-4 pt-3 border-t border-slate-100">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400 mb-2">30-Day Demand Projection (WAPE 19.6%)</h4>
+        <div id="modal-sku-demand-box">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D. ADD NEW SKU MODAL -->
+  <div id="seller-add-sku-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 relative">
+      <button onclick="smartbuySeller.closeAddSkuModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-sm">
+        ✕
+      </button>
+
+      <h3 class="text-lg font-black text-slate-900 mb-1">Create New Seller SKU</h3>
+      <p class="text-xs text-slate-500 mb-4">Add SKU with automatic duplicate rejection safeguards</p>
+
+      <form onsubmit="smartbuySeller.handleAddSkuSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Product Title</label>
+          <input type="text" id="new-sku-title" required placeholder="e.g. boAt Wave Call Smartwatch" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">SKU Unique Identifier</label>
+          <input type="text" id="new-sku-code" required placeholder="e.g. SLR-WAVE-001" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Selling Price (₹)</label>
+            <input type="number" id="new-sku-price" required value="1499" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Initial Stock Units</label>
+            <input type="number" id="new-sku-stock" required value="50" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Acquisition Cost (COGS) (₹)</label>
+          <input type="number" id="new-sku-acq" value="950" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900" />
+        </div>
+
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl transition-colors shadow-md mt-2">
+          Submit SKU to Catalog
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- E. BACKEND API SETTINGS MODAL -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden animate-fade-in">
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 relative">
+      <button onclick="app.closeSettingsModal()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-sm">
+        ✕
+      </button>
+
+      <h3 class="text-lg font-black text-slate-900 mb-1">FastAPI Backend Configuration</h3>
+      <p class="text-xs text-slate-500 mb-4">Connect to your local FastAPI server running on port 8000</p>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">FastAPI Base URL</label>
+          <input type="text" id="settings-api-url" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono text-xs" />
+          <span class="text-[10px] text-slate-400 mt-1 block">Default: <code>http://127.0.0.1:8000/api/v1</code></span>
+        </div>
+
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+            <input type="checkbox" id="settings-mock-toggle" class="rounded text-indigo-600" />
+            <span>Force Demo Mock Mode (Zero-defect fallback)</span>
+          </label>
+          <p class="text-[10px] text-slate-400 mt-1 pl-5">
+            When enabled, simulates all 26 endpoints locally without needing backend server processes running.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="app.closeSettingsModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors">
+            Cancel
+          </button>
+          <button onclick="app.saveSettings()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shadow-sm">
+            Save Preferences
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+    <!-- Populated by app.showToast() -->
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 6. APPLICATION SCRIPTS                                                    -->
+  <!-- ========================================================================= -->
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/buyer.js"></script>
+  <script src="js/seller.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Inline Auth Page Helper Functions -->
+  <script>
+    let activeAuthMode = 'login';
+
+    function toggleAuthMode(mode) {
+      activeAuthMode = mode;
+      const isLogin = mode === 'login';
+
+      document.getElementById('auth-title').textContent = isLogin ? 'Welcome to SmartBuy AI' : 'Join SmartBuy AI';
+      document.getElementById('auth-subtitle').textContent = isLogin ? 'Sign in to access your intelligence dashboard' : 'Register your Buyer or MSME Seller account';
+      document.getElementById('auth-submit-btn').textContent = isLogin ? 'Sign In to SmartBuy AI' : 'Complete Registration';
+
+      document.getElementById('auth-tab-login').className = isLogin 
+        ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all'
+        : 'flex-1 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+
+      document.getElementById('auth-tab-register').className = !isLogin 
+        ? 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all'
+        : 'flex-1 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+
+      document.getElementById('auth-register-fields').classList.toggle('hidden', isLogin);
+    }
+
+    function toggleSellerField(isSeller) {
+      document.getElementById('auth-seller-extra').classList.toggle('hidden', !isSeller);
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('auth-password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function quickLoginPreset(email, password, role) {
+      document.getElementById('auth-email').value = email;
+      document.getElementById('auth-password').value = password;
+      smartbuyAuth.login(email, password).then(res => {
+        if (res && res.success) {
+          app.switchView(role === 'SELLER' ? 'seller' : 'buyer');
+        }
+      });
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+
+      if (activeAuthMode === 'login') {
+        const res = await smartbuyAuth.login(email, password);
+        if (res && res.success) {
+          app.switchView(res.user.role === 'SELLER' ? 'seller' : 'buyer');
+        }
+      } else {
+        const fullName = document.getElementById('auth-fullname').value.trim() || 'New User';
+        const role = document.querySelector('input[name="auth-role"]:checked')?.value || 'BUYER';
+        const businessName = document.getElementById('auth-business-name')?.value.trim();
+
+        const res = await smartbuyAuth.register({
+          email,
+          password,
+          full_name: fullName,
+          role,
+          business_name: businessName
+        });
+
+        if (res && res.success) {
+          app.switchView(role === 'SELLER' ? 'seller' : 'buyer');
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>
